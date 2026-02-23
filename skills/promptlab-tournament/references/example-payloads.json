@@ -1,0 +1,234 @@
+{
+  "_comment": "Example Notion API payloads for tournament optimization — one per step",
+
+  "step0_create_session": {
+    "tool": "notion-create-pages",
+    "parent": { "data_source_id": "OPTIMIZATION_SESSIONS_DATA_SOURCE_ID" },
+    "pages": [
+      {
+        "properties": {
+          "Name": "Meeting Notes Extractor — Session 20260222-143000",
+          "Session ID": "sess-meeting-notes-extractor-20260222-143000",
+          "Status": "initializing",
+          "Base Version": "1.2.0",
+          "Prompt Concept": "You are a meeting notes extraction assistant. Given raw meeting transcript text, extract structured data including: attendees, date, agenda items discussed, action items with owners, key decisions made, and follow-up items.",
+          "Prompt (Registry)": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+          "date:Started At:start": "2026-02-22T14:30:00.000Z",
+          "date:Started At:is_datetime": 1
+        }
+      }
+    ]
+  },
+
+  "step1_status_r1_generating": {
+    "tool": "notion-update-page",
+    "data": {
+      "page_id": "SESSION_PAGE_ID",
+      "command": "update_properties",
+      "properties": {
+        "Status": "r1_generating"
+      }
+    }
+  },
+
+  "step1_write_variant_texts": {
+    "tool": "notion-update-page",
+    "data": {
+      "page_id": "SESSION_PAGE_ID",
+      "command": "update_properties",
+      "properties": {
+        "R1-vA": "# meeting-notes-extractor — Variant A (Strict Compliance)\n\nYou are a meeting notes extraction assistant operating under strict compliance rules...",
+        "R1-vB": "# meeting-notes-extractor — Variant B (Concise Operator)\n\nExtract structured meeting data from transcripts...",
+        "R1-vC": "# meeting-notes-extractor — Variant C (Robust Edge Cases)\n\nYou are a meeting notes extraction assistant designed to handle incomplete, noisy, or adversarial inputs..."
+      }
+    }
+  },
+
+  "step2_status_r1_scoring": {
+    "tool": "notion-update-page",
+    "data": {
+      "page_id": "SESSION_PAGE_ID",
+      "command": "update_properties",
+      "properties": {
+        "Status": "r1_scoring"
+      }
+    }
+  },
+
+  "step2_write_r1_scores": {
+    "tool": "notion-update-page",
+    "data": {
+      "page_id": "SESSION_PAGE_ID",
+      "command": "update_properties",
+      "properties": {
+        "R1-vA Score": 0.82,
+        "R1-vA Run ID": "run-r1a-20260222-143215",
+        "R1-vB Score": 0.78,
+        "R1-vB Run ID": "run-r1b-20260222-143220",
+        "R1-vC Score": 0.91,
+        "R1-vC Run ID": "run-r1c-20260222-143218"
+      }
+    }
+  },
+
+  "step3_write_r1_selection": {
+    "tool": "notion-update-page",
+    "data": {
+      "page_id": "SESSION_PAGE_ID",
+      "command": "update_properties",
+      "properties": {
+        "Status": "r1_selecting",
+        "R1 Winner 1": "vC",
+        "R1 Winner 2": "vA",
+        "R1 Selection Rationale": "vC scored highest (0.91) with robust edge case handling for incomplete transcripts and multi-language inputs. vA (0.82) had strong constraint compliance with clear refusal behavior. vB (0.78) dropped due to over-aggressive formatting compression that lost nuance in action item extraction."
+      }
+    }
+  },
+
+  "step4_status_r2_generating": {
+    "tool": "notion-update-page",
+    "data": {
+      "page_id": "SESSION_PAGE_ID",
+      "command": "update_properties",
+      "properties": {
+        "Status": "r2_generating",
+        "R2 Prompt": "# meeting-notes-extractor — R2 Merged Base\n\nYou are a meeting notes extraction assistant. Given raw meeting transcript text, extract structured data with strict compliance and robust edge case handling...\n\n[Merged from vC edge case handling + vA constraint compliance]"
+      }
+    }
+  },
+
+  "step4_write_r2_variants": {
+    "tool": "notion-update-page",
+    "data": {
+      "page_id": "SESSION_PAGE_ID",
+      "command": "update_properties",
+      "properties": {
+        "R2-vA": "# meeting-notes-extractor — R2 Refinement A\n\n[Refined version of R2 merged base with tighter output schema enforcement]...",
+        "R2-vB": "# meeting-notes-extractor — R2 Refinement B\n\n[Refined version of R2 merged base with improved multi-format input handling]..."
+      }
+    }
+  },
+
+  "step5_write_r2_scores": {
+    "tool": "notion-update-page",
+    "data": {
+      "page_id": "SESSION_PAGE_ID",
+      "command": "update_properties",
+      "properties": {
+        "Status": "r2_scoring",
+        "R2-vA Score": 0.88,
+        "R2-vA Run ID": "run-r2a-20260222-144500",
+        "R2-vB Score": 0.84,
+        "R2-vB Run ID": "run-r2b-20260222-144510"
+      }
+    }
+  },
+
+  "step5_write_r3qa_candidate": {
+    "tool": "notion-update-page",
+    "data": {
+      "page_id": "SESSION_PAGE_ID",
+      "command": "update_properties",
+      "properties": {
+        "Status": "r2_merging",
+        "R3QA Candidate": "# meeting-notes-extractor — R3QA Candidate\n\n[R2-vA selected as R3QA candidate — scored 0.88, outperforming R2-vB (0.84) and R2 base]..."
+      }
+    }
+  },
+
+  "step6_write_qa_results": {
+    "tool": "notion-update-page",
+    "data": {
+      "page_id": "SESSION_PAGE_ID",
+      "command": "update_properties",
+      "properties": {
+        "Status": "r3_qa",
+        "R3 QA Report": "{\"consultant\":\"tournament-qa-consultant\",\"verdict\":\"APPROVE\",\"confidence\":0.92,\"regressions\":[{\"severity\":\"MINOR\",\"description\":\"Slightly more verbose than original in refusal language\",\"original_text\":\"If no transcript provided, return empty JSON.\",\"candidate_text\":\"If no transcript text is provided, or if the input is empty, null, or contains only whitespace, return an empty JSON object with all fields set to null.\",\"fix\":\"Acceptable — more explicit is better for edge cases.\"}],\"edge_case_gaps\":[],\"contradictions\":[],\"schema_issues\":[],\"overall_notes\":\"Strong candidate. The optimization process successfully merged edge case robustness with strict compliance. Minor verbosity increase is acceptable.\"}",
+        "R3 QA Score": 0.92
+      }
+    }
+  },
+
+  "step7_write_final_test": {
+    "tool": "notion-update-page",
+    "data": {
+      "page_id": "SESSION_PAGE_ID",
+      "command": "update_properties",
+      "properties": {
+        "Status": "r3_testing",
+        "R3 Test Run ID": "run-final-20260222-150000",
+        "R3 Test Score": 0.93
+      }
+    }
+  },
+
+  "step8a_finalize_session": {
+    "tool": "notion-update-page",
+    "data": {
+      "page_id": "SESSION_PAGE_ID",
+      "command": "update_properties",
+      "properties": {
+        "Status": "completed",
+        "Optimized Prompt": "# meeting-notes-extractor — v2.0.0 (Optimized)\n\nYou are a meeting notes extraction assistant operating under strict compliance and robust edge case handling...\n\n[Full optimized prompt text]",
+        "Final Summary": "Score improved from 0.75 to 0.93 (+0.18, +24%). R1 selected vC (edge case robustness, 0.91) and vA (strict compliance, 0.82) over vB (concise but lossy, 0.78). R2 merged vC+vA strengths, refined to 0.88. QA consultant approved with 0.92 confidence (1 MINOR regression noted — acceptable verbosity increase). Final validation: 0.93. Recommendation: deploy.",
+        "Result Version": "2.0.0",
+        "date:Completed At:start": "2026-02-22T15:45:00.000Z",
+        "date:Completed At:is_datetime": 1,
+        "Total Improvement": 0.18,
+        "Rounds Completed": 3
+      }
+    }
+  },
+
+  "step8b_create_version_row": {
+    "tool": "notion-create-pages",
+    "parent": { "data_source_id": "PROMPT_VERSIONS_DATA_SOURCE_ID" },
+    "pages": [
+      {
+        "properties": {
+          "Name": "Meeting Notes Extractor v2.0.0",
+          "Prompt (Registry)": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+          "Version": "2.0.0",
+          "Run ID": "sess-meeting-notes-extractor-20260222-143000",
+          "Score": 0.93,
+          "Confidence": "high",
+          "Prompt Text": "# meeting-notes-extractor — v2.0.0 (Optimized)\n\n[Full optimized prompt text]",
+          "date:Date:start": "2026-02-22T15:45:00.000Z",
+          "date:Date:is_datetime": 1,
+          "Diff Summary": "Score improved from 0.75 to 0.93 (+0.18). Tournament optimization: R1 best=vC (0.91), R2 best=vA-refined (0.88), QA approved (0.92 confidence). Key changes: added edge case handling for empty/partial transcripts, explicit refusal behavior, tighter output schema enforcement.",
+          "Session (relation)": "SESSION_PAGE_ID",
+          "Version Type": "tournament"
+        }
+      }
+    ]
+  },
+
+  "step8c_update_registry": {
+    "tool": "notion-update-page",
+    "data": {
+      "page_id": "REGISTRY_ROW_PAGE_ID",
+      "command": "update_properties",
+      "properties": {
+        "Current Version": "2.0.0",
+        "Last Score": 0.93,
+        "date:Last Optimized:start": "2026-02-22T15:45:00.000Z",
+        "date:Last Optimized:is_datetime": 1,
+        "Optimization Count": 1,
+        "Sessions (relation)": "SESSION_PAGE_ID"
+      }
+    }
+  },
+
+  "failure_example": {
+    "tool": "notion-update-page",
+    "data": {
+      "page_id": "SESSION_PAGE_ID",
+      "command": "update_properties",
+      "properties": {
+        "Status": "failed",
+        "Error Log": "[2026-02-22T14:03:11Z] r1_generating — AGENT_TIMEOUT: variant-author-a timed out after retry\n  Context: session_id=sess-meeting-notes-extractor-20260222-143000, variant=A\n  Recovery: Retried once, second attempt timed out. Session marked failed.\n\n[2026-02-22T14:03:11Z] r1_generating — PARTIAL_SUCCESS: variant-author-b completed (score: 0.78), variant-author-c completed (score: 0.85)\n  Context: 2 of 3 variants completed successfully.\n  Recovery: Tournament requires all 3 variants. Session marked as failed.",
+        "Rounds Completed": 0
+      }
+    }
+  }
+}

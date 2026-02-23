@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "PromptSpec",
+  "title": "PromptSpec",
+  "description": "Contractual definition for a single prompt identity in Prompt Lab.",
+  "type": "object",
+  "required": [
+    "prompt_id",
+    "version",
+    "task_type",
+    "objective",
+    "inputs_expected",
+    "output_format",
+    "constraints",
+    "rubric",
+    "tests"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "prompt_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "Kebab-case slug. Stable across PATCH and MINOR bumps. New prompt_id required on MAJOR bump (output schema change).",
+      "examples": ["meeting-notes-extractor-v1", "action-item-planner"]
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "SemVer string. PATCH=wording only; MINOR=constraints/rubric/tests changed; MAJOR=output schema changed.",
+      "examples": ["0.1.0", "1.2.3"]
+    },
+    "task_type": {
+      "type": "string",
+      "enum": ["Transform", "Extract", "Plan"],
+      "description": "Transform: doc-in/doc-out. Extract: text-in/JSON-out. Plan: context-in/ordered-list-out."
+    },
+    "objective": {
+      "type": "string",
+      "minLength": 10,
+      "description": "One sentence, verb-first, stating what the prompt does.",
+      "examples": ["Extract meeting action items with owner and due date from unstructured meeting notes."]
+    },
+    "inputs_expected": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "type", "required"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "type": {
+            "type": "string",
+            "enum": ["string", "number", "boolean", "array", "object", "markdown"]
+          },
+          "required": { "type": "boolean" },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "output_format": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["json_schema", "markdown"]
+        },
+        "schema": {
+          "type": "object",
+          "description": "JSON Schema object when type=json_schema. Must be a valid draft-2020-12 schema."
+        },
+        "outline": {
+          "type": "string",
+          "description": "Markdown outline string when type=markdown."
+        }
+      }
+    },
+    "constraints": {
+      "type": "object",
+      "required": ["assumptions_policy"],
+      "additionalProperties": false,
+      "properties": {
+        "must_include": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Content or fields that MUST appear in every output.",
+          "default": []
+        },
+        "must_avoid": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Content or patterns that must NEVER appear in output.",
+          "default": []
+        },
+        "assumptions_policy": {
+          "type": "string",
+          "enum": ["no_guessing", "best_effort"],
+          "description": "no_guessing: refuse or mark unknown when data is missing. best_effort: infer with explicit uncertainty markers."
+        }
+      }
+    },
+    "rubric": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Scoring metrics. Weights must sum to 1.0.",
+      "items": {
+        "type": "object",
+        "required": ["metric", "weight", "scoring_guide"],
+        "additionalProperties": false,
+        "properties": {
+          "metric": { "type": "string", "description": "Short identifier, snake_case." },
+          "weight": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "description": "Fraction of total score. All weights must sum to 1.0."
+          },
+          "scoring_guide": {
+            "type": "string",
+            "description": "How a judge scores 0.0–1.0 for this metric."
+          }
+        }
+      }
+    },
+    "tests": {
+      "type": "object",
+      "required": ["suite_id", "golden_min", "cases"],
+      "additionalProperties": false,
+      "properties": {
+        "suite_id": { "type": "string", "description": "Identifier for this test suite." },
+        "golden_min": {
+          "type": "integer",
+          "minimum": 3,
+          "description": "Minimum number of golden cases required. cases array must have at least this many."
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["case_id", "input", "invariants"],
+            "additionalProperties": false,
+            "properties": {
+              "case_id": { "type": "string" },
+              "case_type": {
+                "type": "string",
+                "enum": ["golden", "adversarial", "edge", "regression", "invariant-only"],
+                "default": "golden"
+              },
+              "input": { "type": "object", "description": "Input object matching inputs_expected schema." },
+              "expected_output": {
+                "description": "Expected model output. null for invariant-only and adversarial cases.",
+                "nullable": true
+              },
+              "expected_failure_mode": {
+                "type": "string",
+                "description": "For adversarial cases: the failure mode the prompt should exhibit gracefully (e.g. 'refusal', 'unknown_marker').",
+                "nullable": true
+              },
+              "invariants": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "string" },
+                "description": "Deterministic checks run against every output. At minimum: schema_valid."
+              },
+              "weight": {
+                "type": "number",
+                "minimum": 0.0,
+                "default": 1.0,
+                "description": "Relative weight of this case in aggregate score calculation."
+              },
+              "source": {
+                "type": "string",
+                "description": "For regression cases: the run_id where failure was first observed."
+              },
+              "note": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

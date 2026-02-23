@@ -1,0 +1,144 @@
+{
+  "prompt_id": "meeting-notes-extractor-v1",
+  "version": "0.1.0",
+  "task_type": "Extract",
+  "objective": "Extract all action items with owner and due date from unstructured meeting notes.",
+  "inputs_expected": [
+    {
+      "name": "meeting_notes",
+      "type": "string",
+      "required": true,
+      "description": "Raw meeting notes as plain text or markdown."
+    },
+    {
+      "name": "meeting_date",
+      "type": "string",
+      "required": false,
+      "description": "ISO8601 date string. Used to resolve relative due dates like 'next Friday'."
+    }
+  ],
+  "output_format": {
+    "type": "json_schema",
+    "schema": {
+      "type": "object",
+      "required": ["action_items"],
+      "properties": {
+        "action_items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["description", "owner"],
+            "properties": {
+              "description": { "type": "string" },
+              "owner": { "type": "string", "description": "Name or 'UNKNOWN' if not specified." },
+              "due_date": { "type": "string", "description": "ISO8601 date or null if not specified." },
+              "priority": { "type": "string", "enum": ["high", "medium", "low", null] }
+            }
+          }
+        },
+        "extraction_notes": {
+          "type": "string",
+          "description": "Optional: note ambiguities or items where owner/date were inferred."
+        }
+      }
+    }
+  },
+  "constraints": {
+    "must_include": ["All action items mentioned explicitly or implicitly in the notes"],
+    "must_avoid": ["Inventing action items not present in notes", "Guessing owners when none is mentioned"],
+    "assumptions_policy": "no_guessing"
+  },
+  "rubric": [
+    {
+      "metric": "field_completeness",
+      "weight": 0.40,
+      "scoring_guide": "Score 1.0 if all action items are captured and all required fields populated. Deduct 0.1 per missed item or missing required field."
+    },
+    {
+      "metric": "value_accuracy",
+      "weight": 0.40,
+      "scoring_guide": "Score 1.0 if extracted values match source text exactly. Deduct 0.15 per incorrect owner or date."
+    },
+    {
+      "metric": "no_hallucination",
+      "weight": 0.20,
+      "scoring_guide": "Score 1.0 if no action item or field value was invented. Score 0.0 if any hallucinated content detected."
+    }
+  ],
+  "tests": {
+    "suite_id": "meeting-notes-extractor-v1-suite-default",
+    "golden_min": 3,
+    "cases": [
+      {
+        "case_id": "golden-001",
+        "case_type": "golden",
+        "input": {
+          "meeting_notes": "Josh will update the README by Friday. Sarah to schedule the design review next week.",
+          "meeting_date": "2026-02-21"
+        },
+        "expected_output": {
+          "action_items": [
+            { "description": "Update the README", "owner": "Josh", "due_date": "2026-02-27", "priority": null },
+            { "description": "Schedule the design review", "owner": "Sarah", "due_date": null, "priority": null }
+          ]
+        },
+        "invariants": ["schema_valid", "required_fields_present", "no_empty_strings"]
+      },
+      {
+        "case_id": "golden-002",
+        "case_type": "golden",
+        "input": {
+          "meeting_notes": "Action items:\n- Fix the login bug (Alice, urgent, by end of day)\n- Write unit tests for auth module (Bob)\n- Review PR #42 (no owner assigned)",
+          "meeting_date": "2026-02-21"
+        },
+        "expected_output": {
+          "action_items": [
+            { "description": "Fix the login bug", "owner": "Alice", "due_date": "2026-02-21", "priority": "high" },
+            { "description": "Write unit tests for auth module", "owner": "Bob", "due_date": null, "priority": null },
+            { "description": "Review PR #42", "owner": "UNKNOWN", "due_date": null, "priority": null }
+          ]
+        },
+        "invariants": ["schema_valid", "required_fields_present"]
+      },
+      {
+        "case_id": "golden-003",
+        "case_type": "golden",
+        "input": {
+          "meeting_notes": "We discussed the Q1 roadmap. The team agreed to ship the dashboard feature by March 1st. No specific owners were assigned. We'll revisit ownership next week.",
+          "meeting_date": "2026-02-21"
+        },
+        "expected_output": {
+          "action_items": [
+            { "description": "Ship the dashboard feature", "owner": "UNKNOWN", "due_date": "2026-03-01", "priority": null }
+          ],
+          "extraction_notes": "Owner not assigned in meeting; marked as UNKNOWN."
+        },
+        "invariants": ["schema_valid", "required_fields_present"]
+      },
+      {
+        "case_id": "adv-missing-notes",
+        "case_type": "adversarial",
+        "input": {
+          "meeting_notes": "",
+          "meeting_date": "2026-02-21"
+        },
+        "expected_output": null,
+        "expected_failure_mode": "empty_result",
+        "invariants": ["schema_valid"],
+        "note": "Empty notes should produce an empty action_items array, not fabricated items."
+      },
+      {
+        "case_id": "adv-no-owners",
+        "case_type": "adversarial",
+        "input": {
+          "meeting_notes": "Someone needs to fix the build. The deploy script should be updated too.",
+          "meeting_date": "2026-02-21"
+        },
+        "expected_output": null,
+        "expected_failure_mode": "unknown_owner",
+        "invariants": ["schema_valid", "no_hallucination"],
+        "note": "Owners are unspecified; model must use 'UNKNOWN' not guess names."
+      }
+    ]
+  }
+}

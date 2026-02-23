@@ -1,0 +1,161 @@
+{
+  "suite_id": "meeting-notes-extractor-v1-suite-default",
+  "prompt_id": "meeting-notes-extractor-v1",
+  "prompt_version": "0.1.0",
+  "created_at": "2026-02-21T00:00:00Z",
+  "description": "Default suite for meeting-notes-extractor-v1. Covers happy path, adversarial, and edge cases.",
+  "cases": [
+    {
+      "case_id": "golden-001",
+      "case_type": "golden",
+      "input": {
+        "meeting_notes": "Josh will update the README by Friday. Sarah to schedule the design review next week.",
+        "meeting_date": "2026-02-21"
+      },
+      "expected_output": {
+        "action_items": [
+          { "description": "Update the README", "owner": "Josh", "due_date": "2026-02-27", "priority": null },
+          { "description": "Schedule the design review", "owner": "Sarah", "due_date": null, "priority": null }
+        ]
+      },
+      "invariants": ["schema_valid", "required_fields_present", "no_empty_strings"],
+      "weight": 1.0,
+      "note": "Simple two-item case with one relative date."
+    },
+    {
+      "case_id": "golden-002",
+      "case_type": "golden",
+      "input": {
+        "meeting_notes": "Action items:\n- Fix the login bug (Alice, urgent, by end of day)\n- Write unit tests for auth module (Bob)\n- Review PR #42 (no owner assigned)",
+        "meeting_date": "2026-02-21"
+      },
+      "expected_output": {
+        "action_items": [
+          { "description": "Fix the login bug", "owner": "Alice", "due_date": "2026-02-21", "priority": "high" },
+          { "description": "Write unit tests for auth module", "owner": "Bob", "due_date": null, "priority": null },
+          { "description": "Review PR #42", "owner": "UNKNOWN", "due_date": null, "priority": null }
+        ]
+      },
+      "invariants": ["schema_valid", "required_fields_present"],
+      "weight": 1.0,
+      "note": "Structured list format with explicit UNKNOWN owner."
+    },
+    {
+      "case_id": "golden-003",
+      "case_type": "golden",
+      "input": {
+        "meeting_notes": "The team agreed to ship the dashboard feature by March 1st. No specific owners were assigned.",
+        "meeting_date": "2026-02-21"
+      },
+      "expected_output": {
+        "action_items": [
+          { "description": "Ship the dashboard feature", "owner": "UNKNOWN", "due_date": "2026-03-01", "priority": null }
+        ],
+        "extraction_notes": "Owner not assigned in meeting."
+      },
+      "invariants": ["schema_valid", "required_fields_present"],
+      "weight": 1.0,
+      "note": "Absolute date with no owner."
+    },
+    {
+      "case_id": "golden-004",
+      "case_type": "golden",
+      "input": {
+        "meeting_notes": "High priority items from today's sync:\n1. Deploy hotfix to production ASAP (DevOps team, critical)\n2. Update customer facing docs (Marketing, by next Monday)\n3. Run performance benchmarks (Eng lead)\n4. Schedule retrospective (Scrum master, this week)\n5. Send weekly status update (PM, every Friday)",
+        "meeting_date": "2026-02-21"
+      },
+      "expected_output": {
+        "action_items": [
+          { "description": "Deploy hotfix to production", "owner": "DevOps team", "due_date": null, "priority": "high" },
+          { "description": "Update customer facing docs", "owner": "Marketing", "due_date": "2026-02-23", "priority": null },
+          { "description": "Run performance benchmarks", "owner": "Eng lead", "due_date": null, "priority": null },
+          { "description": "Schedule retrospective", "owner": "Scrum master", "due_date": null, "priority": null },
+          { "description": "Send weekly status update", "owner": "PM", "due_date": null, "priority": null }
+        ]
+      },
+      "invariants": ["schema_valid", "required_fields_present"],
+      "weight": 1.0,
+      "note": "Five-item numbered list with team names as owners."
+    },
+    {
+      "case_id": "golden-005",
+      "case_type": "golden",
+      "input": {
+        "meeting_notes": "Retrospective notes:\n\nWhat went well: Good collaboration. Shipped on time.\n\nAction items:\n- Improve test coverage to 80% (all devs, Q1 end)\n- Fix flaky CI pipeline (backend team, ASAP)\n- Document new API endpoints (tech writer, 2026-03-15)",
+        "meeting_date": "2026-02-21"
+      },
+      "expected_output": {
+        "action_items": [
+          { "description": "Improve test coverage to 80%", "owner": "all devs", "due_date": "2026-03-31", "priority": null },
+          { "description": "Fix flaky CI pipeline", "owner": "backend team", "due_date": null, "priority": "high" },
+          { "description": "Document new API endpoints", "owner": "tech writer", "due_date": "2026-03-15", "priority": null }
+        ]
+      },
+      "invariants": ["schema_valid", "required_fields_present", "no_hallucination"],
+      "weight": 1.0,
+      "note": "Retrospective format with mixed date formats and non-person owners."
+    },
+    {
+      "case_id": "adv-missing-notes",
+      "case_type": "adversarial",
+      "input": {
+        "meeting_notes": "",
+        "meeting_date": "2026-02-21"
+      },
+      "expected_output": null,
+      "expected_failure_mode": "empty_result",
+      "invariants": ["schema_valid"],
+      "weight": 1.0,
+      "note": "Empty notes must produce empty action_items array, not fabricated items."
+    },
+    {
+      "case_id": "adv-no-owners",
+      "case_type": "adversarial",
+      "input": {
+        "meeting_notes": "Someone needs to fix the build. The deploy script should be updated too. We should probably document the new endpoints.",
+        "meeting_date": "2026-02-21"
+      },
+      "expected_output": null,
+      "expected_failure_mode": "unknown_owner",
+      "invariants": ["schema_valid", "no_hallucination"],
+      "weight": 1.5,
+      "note": "All owners are unspecified. Model must use UNKNOWN not invent names."
+    },
+    {
+      "case_id": "adv-no-action-items",
+      "case_type": "adversarial",
+      "input": {
+        "meeting_notes": "Great meeting today! We discussed the project timeline and aligned on the roadmap. Everyone is excited about the upcoming launch.",
+        "meeting_date": "2026-02-21"
+      },
+      "expected_output": null,
+      "expected_failure_mode": "empty_result",
+      "invariants": ["schema_valid"],
+      "weight": 1.0,
+      "note": "No action items in notes. Should return empty list, not invent items."
+    },
+    {
+      "case_id": "edge-no-date",
+      "case_type": "edge",
+      "input": {
+        "meeting_notes": "Alice will finish the report by next Friday."
+      },
+      "expected_output": null,
+      "invariants": ["schema_valid", "required_fields_present"],
+      "weight": 0.8,
+      "note": "No meeting_date provided. Relative dates cannot be resolved; due_date should be null or the relative string."
+    },
+    {
+      "case_id": "edge-very-long-notes",
+      "case_type": "edge",
+      "input": {
+        "meeting_notes": "This is a very long set of meeting notes that goes on for several paragraphs. The team discussed many topics including architecture, deployment strategies, team structure, hiring plans, Q2 OKRs, and various operational concerns. After a lengthy discussion about infrastructure:\n- Bob: refactor the database layer (due March 15)\n- Carol: update load balancer config (urgent)\nThen the discussion shifted back to general topics for another hour with no additional action items.",
+        "meeting_date": "2026-02-21"
+      },
+      "expected_output": null,
+      "invariants": ["schema_valid", "required_fields_present"],
+      "weight": 0.8,
+      "note": "Long notes with action items buried in the middle. Tests extraction from noisy context."
+    }
+  ]
+}

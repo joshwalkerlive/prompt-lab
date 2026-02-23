@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "TestSuite",
+  "title": "TestSuite",
+  "description": "Standalone test suite file for a Prompt Lab prompt. Can be used standalone or merged into PromptSpec.tests.",
+  "type": "object",
+  "required": ["suite_id", "prompt_id", "created_at", "cases"],
+  "additionalProperties": false,
+  "properties": {
+    "suite_id": {
+      "type": "string",
+      "description": "Unique identifier for this suite. Convention: <prompt-id>-suite-<label>",
+      "examples": ["meeting-notes-extractor-v1-suite-default", "meeting-notes-extractor-v1-suite-adversarial"]
+    },
+    "prompt_id": {
+      "type": "string",
+      "description": "The prompt_id this suite belongs to."
+    },
+    "prompt_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "The prompt version at time of suite creation. Optional but recommended."
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO8601 timestamp when this suite was created."
+    },
+    "description": {
+      "type": "string",
+      "description": "Optional description of what this suite covers."
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Test cases in this suite.",
+      "items": {
+        "type": "object",
+        "required": ["case_id", "input", "invariants"],
+        "additionalProperties": false,
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "description": "Unique within the suite. Naming convention: <type>-<descriptor>[-<n>]",
+            "examples": ["golden-001", "adv-missing-owner", "edge-empty-notes", "reg-20260221-1"]
+          },
+          "case_type": {
+            "type": "string",
+            "enum": ["golden", "adversarial", "edge", "regression", "invariant-only"],
+            "default": "golden",
+            "description": "golden: happy path with pinned output. adversarial: tests failure handling. edge: boundary values. regression: from a real prior failure. invariant-only: no pinned output, invariants only."
+          },
+          "input": {
+            "type": "object",
+            "description": "Input object matching the prompt's inputs_expected schema."
+          },
+          "expected_output": {
+            "description": "Expected model output. Use null for adversarial and invariant-only cases.",
+            "nullable": true
+          },
+          "expected_failure_mode": {
+            "type": "string",
+            "nullable": true,
+            "description": "For adversarial cases: the graceful failure mode expected. Examples: 'refusal', 'unknown_marker', 'empty_result', 'error_message'.",
+            "examples": ["refusal", "unknown_marker", "empty_result"]
+          },
+          "invariants": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" },
+            "description": "Deterministic checks applied to the output. Must include at minimum 'schema_valid'."
+          },
+          "weight": {
+            "type": "number",
+            "minimum": 0.0,
+            "default": 1.0,
+            "description": "Relative weight for aggregate score calculation. 1.0 = normal weight."
+          },
+          "source": {
+            "type": "string",
+            "nullable": true,
+            "description": "For regression cases: the run_id where this failure was first observed."
+          },
+          "note": {
+            "type": "string",
+            "description": "Human-readable explanation of what this case tests and why."
+          }
+        }
+      }
+    }
+  }
+}

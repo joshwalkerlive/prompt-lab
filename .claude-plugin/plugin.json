@@ -1,0 +1,8 @@
+{
+  "name": "prompt-lab",
+  "version": "0.2.0",
+  "description": "Prompt Lab: test-driven prompt engineering harness with 5 skills, 4 commands, 7 agents, and 3-round tournament optimization. Integrates Notion registry for prompt versioning, scoring, and optimization session tracking.",
+  "author": {
+    "name": "Josh Walker"
+  }
+}

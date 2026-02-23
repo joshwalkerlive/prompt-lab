@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# prompt-lab-runner (stub)
+echo "ERROR: prompt-lab-runner MCP server not implemented. Replace servers/prompt-lab-runner with a real MCP stdio server." 1>&2
+exit 1

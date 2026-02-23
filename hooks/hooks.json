@@ -1,0 +1,16 @@
+{
+  "description": "Auto-linter hooks for Prompt Lab plugin — validates PromptSpec JSON before Claude writes",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "prompt",
+            "prompt": "Analyze the file being written/edited. If it matches the pattern '*PromptSpec*.json' or is in a prompt lab artifacts directory, validate it as a PromptSpec JSON:\n\n1. Check JSON structure: Must parse as valid JSON\n2. Check required fields: prompt_id (string, matches ^[a-z0-9-]+(-v\\d+)?$), objective (string, <500 chars), task_type (extract|transform|plan), output_format (object with schema), constraints (array), rubric (array with name/weight/criteria), tests (array of test cases)\n3. Check version format: Must be SemVer (X.Y.Z) if present\n4. Check rubric metrics: weights must sum to 1.0, each metric score 0.0-1.0\n5. Check test cases: Each has case_id, case_type (golden|adversarial|edge-case), expected_output, invariants array\n6. Check prompt_id format: Must start with lowercase letters/numbers/hyphens, optionally end with -vN\n\nIf file matches PromptSpec pattern:\n- If CRITICAL errors found (invalid JSON, missing required fields, rubric weights != 1.0): Return decision 'deny' with error summary\n- If WARNING-level issues found (version format, test case structure): Return decision 'ask' with warning summary\n- If all checks pass: Return decision 'allow' with confirmation message\n\nIf file does NOT match PromptSpec pattern (not a PromptSpec JSON):\n- Return decision 'allow' (no validation needed)\n\nReturn JSON: {\"decision\": \"allow|deny|ask\", \"reason\": \"brief summary\", \"violations\": [list of issues if any]}"
+          }
+        ]
+      }
+    ]
+  }
+}

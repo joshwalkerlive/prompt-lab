@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "notion": {
+      "type": "http",
+      "url": "https://mcp.notion.com/mcp"
+    },
+    "prompt-lab-runner": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/servers/prompt-lab-runner",
+      "args": [
+        "--repo-root",
+        "${PWD}"
+      ],
+      "env": {
+        "PROMPT_LAB_ARTIFACTS_DIR": "${HOME}/prompt-lab-artifacts"
+      }
+    }
+  }
+}
